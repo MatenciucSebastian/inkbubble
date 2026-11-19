@@ -1,9 +1,18 @@
+// Fonts are bundled (Latin only), so the app makes no requests to font hosts and works offline.
+import '@fontsource/dela-gothic-one/latin-400.css';
+import '@fontsource/shantell-sans/latin-400.css';
+import '@fontsource/shantell-sans/latin-600.css';
+import '@fontsource/shantell-sans/latin-ext-400.css';
+import '@fontsource/zen-kaku-gothic-new/latin-500.css';
+import '@fontsource/zen-kaku-gothic-new/latin-700.css';
 import { Board, BOARD_H, BOARD_W, drawCommand, makeShape, penChunks, type ShapeType } from './board.ts';
 import { cleanMessage, Mesh } from './chat.ts';
 import { drawShape } from './draw.ts';
 import './style.css';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = '') =>
+  Object.assign(document.createElement(tag), { className, textContent: text });
 const NAME_KEY = 'inkbubble.name';
 
 const roomId = location.pathname.match(/^\/r\/([a-z0-9]{1,16})\/?$/)?.[1];
@@ -21,11 +30,11 @@ function showLobby() {
       const rooms = (await (await fetch('/rooms')).text()).split('\n').filter(Boolean).map((l) => l.split(' '));
       $('rooms').replaceChildren(
         ...rooms.map(([, id, n]) => {
-          const li = document.createElement('li');
-          const a = document.createElement('a');
-          a.href = `/r/${id}`;
-          a.textContent = id;
-          li.append(a, ` (${n} here)`);
+          const card = el('a', 'room-card');
+          card.href = `/r/${id}`;
+          card.append(el('span', 'id', id), el('span', 'label', n === '0' ? 'empty, drawing kept' : `${n} here`));
+          const li = el('li');
+          li.append(card);
           return li;
         }),
       );
@@ -39,52 +48,58 @@ function showLobby() {
 }
 
 function showJoin(id: string) {
-  const form = $<HTMLFormElement>('join');
   const input = $<HTMLInputElement>('name');
+  $('join-view').hidden = false;
   $('join-room').textContent = id;
-  form.hidden = false;
   try {
     input.value = localStorage.getItem(NAME_KEY) ?? '';
   } catch {}
   input.focus();
-  form.onsubmit = (e) => {
+  $<HTMLFormElement>('join').onsubmit = (e) => {
     e.preventDefault();
     const name = input.value.replace(/[\x00-\x1f\x7f]/g, '').trim(); // the server refuses control characters
     if (!name) return;
     try {
       localStorage.setItem(NAME_KEY, name);
     } catch {}
-    form.hidden = true;
+    $('join-view').hidden = true;
     enterRoom(id, name);
   };
 }
 
 function enterRoom(id: string, name: string) {
   $('room').hidden = false;
+  $('room-id').textContent = id;
+  document.title = `${id} · Inkbubble`;
   const board = new Board();
   const shapes = $<HTMLCanvasElement>('shapes');
   const preview = $<HTMLCanvasElement>('preview');
+  const panel = document.querySelector<HTMLElement>('.board-panel')!;
   const sctx = shapes.getContext('2d')!;
   const pctx = preview.getContext('2d')!;
-  const ink = $<HTMLInputElement>('ink');
-  const fill = $<HTMLInputElement>('fill');
-  const fillStyle = $<HTMLSelectElement>('fill-style');
-  const status = (text: string) => ($('status').textContent = text);
   let ws: WebSocket;
   let stopped = false;
 
+  const status = (text: string) => {
+    $('status').textContent = text;
+    $('status').hidden = !text;
+  };
+  const send = (msg: string) => {
+    if (ws.readyState === WebSocket.OPEN) ws.send(msg);
+  };
   const redraw = () => {
     sctx.clearRect(0, 0, BOARD_W, BOARD_H);
     for (const s of board.shapes.values()) drawShape(sctx, s);
   };
 
-  // The largest BOARD_W x BOARD_H box that fits, backed at device resolution.
+  // The panel hugs the largest BOARD_W x BOARD_H box that fits (room above it for the stamp), backed at device resolution.
   new ResizeObserver(() => {
     const box = $('board').getBoundingClientRect();
-    const scale = Math.min(box.width / BOARD_W, box.height / BOARD_H);
+    const scale = Math.min((box.width - 8) / BOARD_W, (box.height - 22) / BOARD_H);
+    if (scale <= 0) return;
+    panel.style.width = `${BOARD_W * scale}px`;
+    panel.style.height = `${BOARD_H * scale}px`;
     for (const [canvas, ctx] of [[shapes, sctx], [preview, pctx]] as const) {
-      canvas.style.width = `${BOARD_W * scale}px`;
-      canvas.style.height = `${BOARD_H * scale}px`;
       canvas.width = Math.round(BOARD_W * scale * devicePixelRatio);
       canvas.height = Math.round(BOARD_H * scale * devicePixelRatio);
       ctx.setTransform(canvas.width / BOARD_W, 0, 0, canvas.height / BOARD_H, 0, 0);
@@ -92,27 +107,34 @@ function enterRoom(id: string, name: string) {
     redraw();
   }).observe($('board'));
 
-  const send = (msg: string) => {
-    if (ws.readyState === WebSocket.OPEN) ws.send(msg);
-  };
-
-  const LINK_LABELS = { open: '', connecting: ' (connecting…)', none: ' (no direct link)' };
-  const renderMembers = () =>
+  // ---------- Members and Chat ----------
+  const renderMembers = () => {
+    $('member-count').textContent = String(board.members.size);
     $('members').replaceChildren(
       ...[...board.members].map(([member, memberName]) => {
-        const li = document.createElement('li');
-        li.textContent = memberName + (member === board.me ? ' (you)' : LINK_LABELS[mesh.state(member)]);
+        const li = el('li', member === board.me ? 'me' : '');
+        li.append(el('span', 'face', [...memberName][0].toUpperCase()), el('span', 'who', memberName));
+        const link = mesh.state(member);
+        if (member === board.me) li.append(el('span', 'tag you', 'you'));
+        else if (link === 'connecting') li.append(el('span', 'tag connecting', 'connecting…'));
+        else if (link === 'none') {
+          const tag = el('span', 'tag none');
+          tag.innerHTML = '<svg aria-hidden="true"><use href="#i-nolink"/></svg>'; // static markup only
+          tag.append('no direct link');
+          li.append(tag);
+        }
         return li;
       }),
     );
+  };
 
   const messages = $('messages');
-  const addMessage = (who: string, text: string, note = '') => {
-    const li = document.createElement('li');
-    const author = document.createElement('b');
-    author.textContent = `${who}: `;
-    li.append(author, text); // text nodes only: Messages come from other browsers
-    if (note) li.append(Object.assign(document.createElement('small'), { textContent: ` (${note})` }));
+  // `from` is null for your own Messages. Text goes in as text nodes only: Messages come from other browsers.
+  const addMessage = (from: string | null, text: string, note = '') => {
+    const li = el('li', `msg new ${from === null ? 'mine' : 'theirs'}`);
+    if (from !== null) li.append(el('span', 'from', from));
+    li.append(el('p', 'bubble', text));
+    if (note) li.append(el('span', 'note', note));
     messages.append(li);
     messages.scrollTop = messages.scrollHeight;
   };
@@ -130,10 +152,11 @@ function enterRoom(id: string, name: string) {
     if (!text) return;
     const others = board.members.size - 1;
     const reached = mesh.send(text);
-    addMessage(`${name} (you)`, text, reached < others ? `reached ${reached} of ${others}` : '');
+    addMessage(null, text, reached < others ? `reached ${reached} of ${others}` : '');
     chatInput.value = '';
   };
 
+  // ---------- Connection ----------
   const connect = () => {
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${id}`);
     ws.onopen = () => {
@@ -176,13 +199,39 @@ function enterRoom(id: string, name: string) {
   };
   connect();
 
+  // ---------- Drawing ----------
+  // Colour: a swatch, or the "any colour" picker, whichever was touched last.
+  const chosen: Record<string, string> = { ink: '#111114', fill: '#111114' };
+  const fillStyle = () => document.querySelector<HTMLInputElement>('input[name=fill-style]:checked')!.value;
+  for (const group of document.querySelectorAll<HTMLFieldSetElement>('[data-color]')) {
+    const kind = group.dataset.color!;
+    const picker = $<HTMLInputElement>(kind);
+    const custom = picker.closest<HTMLElement>('.swatch')!;
+    const wantFill = () => {
+      if (kind === 'fill' && fillStyle() === '-') group.querySelector<HTMLInputElement>('input[value=solid]')!.checked = true;
+    };
+    group.addEventListener('change', (e) => {
+      const input = e.target as HTMLInputElement;
+      if (input.name !== kind) return;
+      chosen[kind] = input.value;
+      custom.classList.remove('picked');
+      wantFill(); // picking a fill colour means you want a fill
+    });
+    picker.addEventListener('input', () => {
+      chosen[kind] = picker.value;
+      custom.style.setProperty('--c', picker.value);
+      custom.classList.add('picked');
+      for (const radio of group.querySelectorAll<HTMLInputElement>(`input[name=${kind}]`)) radio.checked = false;
+      wantFill();
+    });
+  }
   const tool = () => document.querySelector<HTMLInputElement>('input[name=tool]:checked')!.value as ShapeType;
   const current = (points: number[]) =>
-    makeShape(tool(), ink.value, fillStyle.value === '-' ? '-' : `${fillStyle.value}:${fill.value}`, points);
+    makeShape(tool(), chosen.ink, fillStyle() === '-' ? '-' : `${fillStyle()}:${chosen.fill}`, points);
   const toBoard = (e: PointerEvent) => {
     const r = preview.getBoundingClientRect();
-    const clamp = (v: number, max: number) => Math.min(Math.max(v, 0), max);
-    return [clamp(((e.clientX - r.left) / r.width) * BOARD_W, BOARD_W), clamp(((e.clientY - r.top) / r.height) * BOARD_H, BOARD_H)];
+    const clamp = (v: number) => Math.min(Math.max(v, 0), 1);
+    return [clamp((e.clientX - r.left) / r.width) * BOARD_W, clamp((e.clientY - r.top) / r.height) * BOARD_H];
   };
 
   let points: number[] = []; // the Shape being dragged out; empty when not drawing
@@ -216,20 +265,26 @@ function enterRoom(id: string, name: string) {
   };
   preview.onpointercancel = endPreview;
 
-  for (const swatch of document.querySelectorAll<HTMLButtonElement>('[data-swatch]')) {
-    swatch.onclick = () => {
-      $<HTMLInputElement>(swatch.dataset.for!).value = swatch.dataset.swatch!;
-      if (swatch.dataset.for === 'fill') fill.dispatchEvent(new Event('input'));
-    };
-  }
-  fill.oninput = () => {
-    if (fillStyle.value === '-') fillStyle.value = 'solid'; // picking a fill colour means you want a fill
-  };
+  // ---------- Undo and Clear ----------
+  const confirmBox = $('confirm-clear');
   $('undo').onclick = () => send('UNDO');
   $('clear').onclick = () => {
-    if (confirm('Clear the Board for everyone in this Room?')) send('CLEAR');
+    const r = $('clear').getBoundingClientRect();
+    confirmBox.hidden = !confirmBox.hidden;
+    confirmBox.style.top = `${r.bottom + 16}px`;
+    confirmBox.style.right = `${Math.max(8, innerWidth - r.right - 24)}px`;
+    if (!confirmBox.hidden) $('clear-no').focus();
+  };
+  $('clear-no').onclick = () => {
+    confirmBox.hidden = true;
+    $('clear').focus();
+  };
+  $('clear-yes').onclick = () => {
+    send('CLEAR');
+    confirmBox.hidden = true;
   };
   addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') confirmBox.hidden = true;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !(e.target instanceof HTMLInputElement)) {
       e.preventDefault();
       send('UNDO');

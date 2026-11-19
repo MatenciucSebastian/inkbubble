@@ -46,11 +46,19 @@ export function drawShape(ctx: CanvasRenderingContext2D, s: Shape, dashed = fals
   }
   if (s.fill !== '-') {
     const [style, color] = s.fill.split(':');
-    ctx.fillStyle = style === 'solid' ? color : tone(ctx, style, color);
+    if (style === 'solid') {
+      ctx.fillStyle = color;
+    } else {
+      // Screentone is printed texture: its dots stay 8 screen pixels apart whatever the Board's scale, so it never shimmers.
+      const pattern = tone(ctx, style, color);
+      const m = ctx.getTransform();
+      pattern.setTransform(new DOMMatrix().scale(devicePixelRatio / m.a, devicePixelRatio / m.d));
+      ctx.fillStyle = pattern;
+    }
     ctx.fill();
   }
   ctx.setLineDash(dashed ? [8, 6] : []);
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 4;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.strokeStyle = s.outline;

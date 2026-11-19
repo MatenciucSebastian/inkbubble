@@ -1,94 +1,789 @@
-/* Layout only, on purpose: the manga look comes in the visual pass. */
+/* Layout: a manga page. Panels with thick ink borders sit on a halftone gutter; the Board is the big panel,
+   the cast and the Chat share the side column; lettering and sparkles break out over panel edges. */
+:root {
+  --page: #e8e8eb;
+  --panel: #ffffff;
+  --board: #ffffff; /* the drawing surface stays paper in both themes */
+  --ink: #111114;
+  --muted: #55555f;
+  --accent: #e5003a;
+  --on-ink: #ffffff;
+  --tone: rgb(17 17 20 / 0.26);
+  --display: 'Dela Gothic One', 'Arial Black', Impact, sans-serif;
+  --bubble: 'Shantell Sans', 'Comic Sans MS', 'Chalkboard SE', cursive;
+  --ui: 'Zen Kaku Gothic New', 'Segoe UI', system-ui, sans-serif;
+  --line: 3px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0d0d10;
+    --panel: #18181d;
+    --ink: #f1f1ee;
+    --muted: #a6a6b0;
+    --accent: #ff3f6f;
+    --on-ink: #111114;
+    --tone: rgb(241 241 238 / 0.13);
+    color-scheme: dark;
+  }
+}
+
 * {
   box-sizing: border-box;
 }
+html,
+body {
+  height: 100%;
+}
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
-  background: #fff;
-  color: #000;
+  background: var(--page);
+  color: var(--ink);
+  font: 500 15px/1.45 var(--ui);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
-#lobby,
-#join {
-  padding: 1rem;
+.gutter-tone {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(circle, var(--tone) 1.1px, transparent 1.6px);
+  background-size: 7px 7px;
+  mask-image: linear-gradient(140deg, #000 0%, transparent 55%, transparent 70%, #000 120%);
 }
-#room:not([hidden]) {
-  display: grid;
-  grid-template: auto 1fr auto / 1fr 18rem;
-  height: 100dvh;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-#toolbar {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-  padding: 0.5rem;
+svg.i {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
 }
-#toolbar fieldset {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  align-items: center;
+a {
+  color: inherit;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+h1,
+h2 {
   margin: 0;
+  font-weight: 400;
+  text-wrap: balance;
 }
-[data-swatch] {
-  width: 1.75rem;
-  height: 1.75rem;
-  border: 1px solid #000;
+::selection {
+  background: var(--accent);
+  color: #fff;
 }
-#board {
+
+.panel {
+  position: relative;
+  background: var(--panel);
+  border: var(--line) solid var(--ink);
+}
+.label {
+  font: 700 0.68rem/1 var(--ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Lettering over a panel edge gets a paper outline, so it cuts the border like printed lettering. */
+.knockout {
+  text-shadow:
+    -3px -3px 0 var(--page),
+    3px -3px 0 var(--page),
+    -3px 3px 0 var(--page),
+    3px 3px 0 var(--page),
+    0 -3px 0 var(--page),
+    0 3px 0 var(--page),
+    -3px 0 0 var(--page),
+    3px 0 0 var(--page);
+}
+
+/* Primary action: black pill with sparkles. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  padding: 0.75em 1.5em;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font: 1rem/1 var(--display);
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  box-shadow: 4px 4px 0 var(--accent);
+  transition:
+    transform 120ms,
+    box-shadow 120ms;
+}
+.pill svg {
+  width: 0.85em;
+  height: 0.85em;
+}
+.pill:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--accent);
+}
+.pill:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--accent);
+}
+
+/* Speech bubble: ink outline with a tail. --bubble-bg lets the tail's inner fill match the bubble. */
+.bubble {
+  --bubble-bg: var(--panel);
+  position: relative;
+  margin: 0 0 12px;
+  background: var(--bubble-bg);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  border-radius: 1.3em;
+  padding: 0.5em 0.85em;
+  font: 400 1rem/1.35 var(--bubble);
+}
+.bubble::before,
+.bubble::after {
+  content: '';
+  position: absolute;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.bubble::before {
+  left: 18px;
+  bottom: -12px;
+  width: 16px;
+  height: 12px;
+  background: var(--ink);
+}
+.bubble::after {
+  left: 20.5px;
+  bottom: -6px;
+  width: 11px;
+  height: 8.5px;
+  background: var(--bubble-bg);
+}
+
+/* ---------- Lobby ---------- */
+.view {
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-block: 28px 40px;
+}
+.lobby {
+  display: grid;
+  gap: calc(clamp(3.4rem, 12vw, 9.5rem) * 0.42 + 2rem); /* clears the logo, which hangs 0.42em below the hero */
+}
+.hero {
+  padding: 32px 32px 0;
+  min-height: 300px;
+}
+.hero-tone {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, var(--ink) 34%, transparent 36%);
+  background-size: 10px 10px;
+  mask-image: linear-gradient(250deg, rgb(0 0 0 / 0.55), transparent 55%);
+}
+.hero-bubble {
+  max-width: 22ch;
+  margin-left: auto;
+  margin-right: 6%;
+  font-size: 1.2rem;
+}
+.hero-bubble::before {
+  left: auto;
+  right: 44px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.hero-bubble::after {
+  left: auto;
+  right: 46.5px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.logo {
+  position: relative;
+  margin: 8px 0 -0.42em;
+  font: clamp(3.4rem, 12vw, 9.5rem) / 0.86 var(--display);
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+}
+.logo .hollow {
+  color: var(--panel);
+  -webkit-text-stroke: 5px var(--ink);
+  paint-order: stroke fill;
+  /* Chromium paints text-shadow over a text stroke, so this word's knockout outline comes from drop-shadows instead. */
+  text-shadow: none;
+  filter: drop-shadow(3px 0 0 var(--page)) drop-shadow(-3px 0 0 var(--page)) drop-shadow(0 3px 0 var(--page))
+    drop-shadow(0 -3px 0 var(--page));
+}
+.spark {
+  position: absolute;
+  color: var(--ink);
+}
+.spark.s1 {
+  width: 54px;
+  height: 54px;
+  top: -24px;
+  left: 38%;
+  color: var(--accent);
+}
+.spark.s2 {
+  width: 26px;
+  height: 26px;
+  top: 22px;
+  left: calc(38% + 52px);
+}
+.spark.s3 {
+  width: 34px;
+  height: 34px;
+  bottom: -18px;
+  right: 28px;
+}
+.rooms-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.rooms-head h2 {
+  font: 1.6rem/1 var(--display);
+}
+.rooms {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+}
+.room-card {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  text-decoration: none;
+  background: var(--panel);
+  border: var(--line) solid var(--ink);
+  transition:
+    transform 120ms,
+    box-shadow 120ms;
+}
+.room-card:hover {
+  transform: translate(-3px, -3px);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.room-card .id {
+  font: 1.45rem/1 var(--display);
+  overflow-wrap: anywhere;
+}
+.empty-note {
+  color: var(--muted);
+}
+
+/* ---------- Join ---------- */
+.join {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+}
+.join-panel {
+  width: min(100%, 460px);
+  padding: 44px 28px 28px;
+  display: grid;
+  gap: 22px;
+}
+.stamp {
+  position: absolute;
+  z-index: 2;
+  top: -0.8em;
+  left: 18px;
+  margin: 0;
+  font: 1.6rem/1 var(--display);
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+  pointer-events: none;
+}
+.stamp span {
+  color: var(--accent);
+}
+.join-bubble {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+}
+.join-bubble input {
+  width: 100%;
+  font: 600 1.25rem/1.2 var(--bubble);
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 2.5px dashed var(--ink);
+  padding: 4px 2px;
+}
+.join-bubble input:focus {
+  outline: none;
+  border-bottom-style: solid;
+}
+.join-panel .pill {
+  justify-self: start;
+}
+.join-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---------- Room ---------- */
+.room {
+  max-width: none;
+  height: 100%;
+  padding-block: 14px;
+  display: grid;
+  gap: 14px;
+  grid-template: 'tools side' auto 'board side' 1fr / minmax(0, 1fr) minmax(18rem, 22rem);
+}
+.toolbar {
+  grid-area: tools;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px 22px;
+  padding: 10px 14px;
+}
+.group {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  margin: 0;
+  padding: 16px 0 0;
+}
+.group legend {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+}
+.group .sep {
+  width: 2px;
+  align-self: stretch;
+  background: var(--ink);
+  opacity: 0.2;
+  margin-inline: 4px;
+}
+.tool {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  flex: none;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+}
+.tool input,
+.swatch input[type='radio'] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.tool:has(input:checked) {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.tool:has(input:focus-visible),
+.swatch:has(input:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.swatch {
+  position: relative;
+  width: 1.9rem;
+  height: 1.9rem;
+  flex: none;
+  border-radius: 50%;
+  border: 2.5px solid var(--ink);
+  background: var(--c);
+  cursor: pointer;
+}
+.swatch.square {
+  border-radius: 6px;
+}
+.swatch:has(input:checked),
+.swatch.picked {
+  box-shadow:
+    0 0 0 2.5px var(--panel),
+    0 0 0 5px var(--ink);
+}
+.swatch.none {
+  background: linear-gradient(to top right, transparent 44%, var(--accent) 44% 56%, transparent 56%) var(--panel);
+}
+.swatch.solid {
+  background: var(--ink);
+}
+.swatch.dots {
+  background: radial-gradient(circle, var(--ink) 1.3px, transparent 1.7px) 0 0 / 5px 5px var(--panel);
+}
+.swatch.hatch {
+  background: repeating-linear-gradient(-45deg, var(--ink) 0 1.5px, transparent 1.5px 4.5px) var(--panel);
+}
+.swatch.custom {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--panel);
+}
+.swatch.custom .plus {
+  font: 1.1rem/1 var(--display);
+  pointer-events: none;
+}
+.swatch.custom.picked {
+  background: var(--c);
+}
+.swatch.custom.picked .plus {
+  display: none;
+}
+.swatch input[type='color'] {
+  position: absolute;
+  inset: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  opacity: 0;
+  cursor: pointer;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-left: auto;
+  padding-top: 16px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.45em 0.9em;
+  height: 2.6rem;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink);
+  font: 700 0.9rem/1 var(--ui);
+  cursor: pointer;
+}
+.chip:hover {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.confirm {
+  position: fixed;
+  z-index: 5;
+  width: max-content;
+  max-width: 280px;
+  display: grid;
+  gap: 10px;
+}
+.confirm::before {
+  left: auto;
+  right: 34px;
+  top: -12px;
+  bottom: auto;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+.confirm::after {
+  left: auto;
+  right: 36.5px;
+  top: -6px;
+  bottom: auto;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+.confirm .row {
+  display: flex;
+  gap: 8px;
+}
+.confirm button {
+  font: 700 0.9rem/1 var(--ui);
+  padding: 0.55em 1em;
+  border-radius: 999px;
+  border: 2.5px solid var(--ink);
+  cursor: pointer;
+  background: var(--panel);
+  color: var(--ink);
+}
+.confirm .danger {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* The Board panel hugs the canvas, which main.ts sizes to the largest 16:10 box that fits. */
+.board-area {
+  grid-area: board;
   position: relative;
   min-width: 0;
   min-height: 0;
+  user-select: none; /* a drag on the Board draws; it must not select the stamp or page text */
 }
-#board canvas {
+.board-panel {
+  position: absolute;
+  inset: 14px 0 auto;
+  margin: 0 auto;
+  box-sizing: content-box;
+  background: var(--board);
+  border: var(--line) solid var(--ink);
+}
+.board-panel canvas {
   position: absolute;
   inset: 0;
-  margin: auto;
-}
-#shapes {
-  background: #fff;
-  box-shadow: 0 0 0 1px #000;
+  width: 100%;
+  height: 100%;
 }
 #preview {
   touch-action: none;
   cursor: crosshair;
 }
-aside {
+.room .stamp {
+  font-size: 1.35rem;
+  top: -0.75em;
+}
+.narration {
+  position: absolute;
+  z-index: 2;
+  top: 26px;
+  left: 16px;
+  max-width: min(70%, 26rem);
+  margin: 0;
+  background: var(--ink);
+  color: var(--on-ink);
+  padding: 0.5em 0.85em;
+  font: 700 0.9rem/1.3 var(--ui);
+  box-shadow: 4px 4px 0 var(--accent);
+}
+
+.side {
+  grid-area: side;
+  display: grid;
+  grid-template: auto 1fr auto / minmax(0, 1fr);
+  gap: 14px;
+  min-height: 0;
+  min-width: 0;
+}
+.side h2 {
+  font: 1.25rem/1 var(--display);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.count {
+  font: 700 0.8rem/1 var(--ui);
+  background: var(--ink);
+  color: var(--on-ink);
+  border-radius: 999px;
+  padding: 0.3em 0.6em;
+}
+.face {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--panel);
+  font: 0.9rem/1 var(--display);
+}
+.cast {
+  padding: 14px 16px;
+}
+.cast ul {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 9px;
+}
+.cast li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.cast .who {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cast li.me .face {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.tag {
+  margin-left: auto;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 700 0.72rem/1 var(--ui);
+  letter-spacing: 0.04em;
+}
+.tag.you,
+.tag.connecting {
+  color: var(--muted);
+}
+.tag.none {
+  color: var(--accent);
+}
+.tag svg {
+  width: 1rem;
+  height: 1rem;
+}
+.chat-panel {
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  padding: 0.5rem;
+  min-height: 16rem;
+  padding: 14px 16px 16px;
 }
 #messages {
   flex: 1;
-  min-height: 4rem;
+  min-height: 0;
   overflow-y: auto;
-  margin: 0;
-  padding: 0;
   list-style: none;
+  margin: 12px -6px 12px 0;
+  padding: 4px 6px 0 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.msg {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  max-width: 88%;
+}
+.msg .from {
+  font: 700 0.72rem/1 var(--ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-left: 6px;
+}
+.msg .bubble {
   overflow-wrap: anywhere;
+}
+.msg.mine {
+  align-self: end;
+  justify-items: end;
+}
+.msg.mine .bubble {
+  --bubble-bg: var(--ink);
+  color: var(--on-ink);
+}
+.msg.mine .bubble::before {
+  left: auto;
+  right: 18px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.msg.mine .bubble::after {
+  display: none;
+}
+.msg .note {
+  font: 700 0.72rem/1 var(--ui);
+  color: var(--accent);
+  margin-top: -4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .msg.new .bubble {
+    animation: pop 260ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+  @keyframes pop {
+    from {
+      transform: scale(0.82);
+    }
+  }
 }
 #chat {
   display: flex;
-  gap: 0.25rem;
+  gap: 8px;
+  align-items: center;
 }
 #chat input {
   flex: 1;
+  width: 0; /* an input's built-in width would otherwise widen the side column */
   min-width: 0;
+  height: 2.75rem;
+  padding: 0 1em;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink);
+  font: 400 1rem var(--bubble);
 }
-#status {
-  grid-column: 1 / -1;
+#chat input:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent);
+}
+.send {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--on-ink);
+  cursor: pointer;
+  box-shadow: 3px 3px 0 var(--accent);
+}
+.send svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.side-foot {
   margin: 0;
-  padding: 0.25rem 0.5rem;
-  min-height: 1.75em;
+  font-size: 0.85rem;
 }
-@media (max-width: 40rem) {
-  #room:not([hidden]) {
-    grid-template: auto 1fr auto auto / 1fr;
+
+@media (max-width: 760px) {
+  .room {
+    height: auto;
+    grid-template: 'tools' auto 'board' auto 'side' auto / minmax(0, 1fr);
   }
-  aside {
-    max-height: 40dvh;
+  .board-area {
+    aspect-ratio: 16 / 10.6;
+  }
+  .chat-panel {
+    min-height: 22rem;
+  }
+  .actions {
+    margin-left: 0;
+  }
+  .hero {
+    padding: 24px 18px 0;
+  }
+  .spark.s1 {
+    left: 55%;
   }
 }
