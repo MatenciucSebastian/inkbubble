@@ -30,6 +30,10 @@
 * {
   box-sizing: border-box;
 }
+/* Views and popovers toggle with the hidden attribute; their own display rules must not override it. */
+[hidden] {
+  display: none !important;
+}
 html,
 body {
   height: 100%;
