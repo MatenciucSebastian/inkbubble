@@ -61,6 +61,12 @@
       <aside>
         <h2>Here</h2>
         <ul id="members"></ul>
+        <h2>Chat</h2>
+        <ol id="messages" aria-live="polite"></ol>
+        <form id="chat">
+          <input id="message" maxlength="500" autocomplete="off" required aria-label="Message" />
+          <button>Send</button>
+        </form>
         <p><a href="/">Leave</a></p>
       </aside>
       <p id="status" role="status"></p>

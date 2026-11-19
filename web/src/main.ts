@@ -1,4 +1,5 @@
 import { Board, BOARD_H, BOARD_W, drawCommand, makeShape, penChunks, type ShapeType } from './board.ts';
+import { cleanMessage, Mesh } from './chat.ts';
 import { drawShape } from './draw.ts';
 import './style.css';
 
@@ -91,14 +92,47 @@ function enterRoom(id: string, name: string) {
     redraw();
   }).observe($('board'));
 
+  const send = (msg: string) => {
+    if (ws.readyState === WebSocket.OPEN) ws.send(msg);
+  };
+
+  const LINK_LABELS = { open: '', connecting: ' (connecting…)', none: ' (no direct link)' };
   const renderMembers = () =>
     $('members').replaceChildren(
       ...[...board.members].map(([member, memberName]) => {
         const li = document.createElement('li');
-        li.textContent = member === board.me ? `${memberName} (you)` : memberName;
+        li.textContent = memberName + (member === board.me ? ' (you)' : LINK_LABELS[mesh.state(member)]);
         return li;
       }),
     );
+
+  const messages = $('messages');
+  const addMessage = (who: string, text: string, note = '') => {
+    const li = document.createElement('li');
+    const author = document.createElement('b');
+    author.textContent = `${who}: `;
+    li.append(author, text); // text nodes only: Messages come from other browsers
+    if (note) li.append(Object.assign(document.createElement('small'), { textContent: ` (${note})` }));
+    messages.append(li);
+    messages.scrollTop = messages.scrollHeight;
+  };
+
+  const mesh = new Mesh(
+    (to, payload) => send(`SIGNAL ${to} ${payload}`),
+    (from, text) => addMessage(board.members.get(from) ?? 'someone who left', text),
+    renderMembers,
+  );
+
+  const chatInput = $<HTMLInputElement>('message');
+  $<HTMLFormElement>('chat').onsubmit = (e) => {
+    e.preventDefault();
+    const text = cleanMessage(chatInput.value);
+    if (!text) return;
+    const others = board.members.size - 1;
+    const reached = mesh.send(text);
+    addMessage(`${name} (you)`, text, reached < others ? `reached ${reached} of ${others}` : '');
+    chatInput.value = '';
+  };
 
   const connect = () => {
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${id}`);
@@ -107,17 +141,27 @@ function enterRoom(id: string, name: string) {
       status('');
     };
     ws.onmessage = (e) => {
+      let membersChanged = false;
       for (const line of String(e.data).split('\n')) {
+        if (line.startsWith('SIGNAL ')) {
+          const [, from, ...payload] = line.split(' ');
+          mesh.signal(Number(from), payload.join(' '));
+          continue;
+        }
         const change = line ? board.apply(line) : null;
         if (!change) continue;
         if (change.kind === 'shape') drawShape(sctx, change.shape);
         else if (change.kind === 'redraw') redraw();
-        else if (change.kind === 'members') renderMembers();
+        else if (change.kind === 'members') membersChanged = true;
         else if (change.what === 'board') status('The Board is full. Clear it to keep drawing.');
         else {
           stopped = true;
           status(change.what === 'room' ? 'This Room is full (8 Members at most).' : 'The server is full right now.');
         }
+      }
+      if (membersChanged) {
+        mesh.sync(board.me, board.members.keys()); // after the whole batch, so a WELCOME's list arrives complete
+        renderMembers();
       }
     };
     ws.onclose = (e) => {
@@ -132,9 +176,6 @@ function enterRoom(id: string, name: string) {
   };
   connect();
 
-  const send = (msg: string) => {
-    if (ws.readyState === WebSocket.OPEN) ws.send(msg);
-  };
   const tool = () => document.querySelector<HTMLInputElement>('input[name=tool]:checked')!.value as ShapeType;
   const current = (points: number[]) =>
     makeShape(tool(), ink.value, fillStyle.value === '-' ? '-' : `${fillStyle.value}:${fill.value}`, points);

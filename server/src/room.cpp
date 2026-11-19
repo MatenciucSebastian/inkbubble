@@ -78,6 +78,16 @@ void Room::leave(int member, std::vector<Outgoing>& out) {
 }
 
 void Room::handle(int member, const std::string& line, std::vector<Outgoing>& out) {
+    if (line.compare(0, 7, "SIGNAL ") == 0) {  // before tokenizing: the payload is passed on as-is
+        size_t space = line.find(' ', 7);
+        int to;
+        if (space == std::string::npos || space + 1 == line.size() || !parse_number(line.substr(7, space - 7), to) ||
+            to == member || !members_.count(to))
+            return;
+        out.push_back({to, "SIGNAL " + std::to_string(member) + line.substr(space)});
+        return;
+    }
+
     std::istringstream in(line);
     std::vector<std::string> t;
     for (std::string tok; in >> tok;) t.push_back(tok);

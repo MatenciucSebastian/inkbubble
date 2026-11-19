@@ -59,6 +59,11 @@ check(await waitFor(() => b.has('REMOVE')), 'UNDO removes a Shape');
 await sleep(200);
 check(b.lines.filter((l) => l.startsWith('REMOVE')).length === 1, "Bo's UNDO removed nothing of Ana's");
 
+const aId = a.lines.find((l) => l.startsWith('WELCOME')).split(' ')[1];
+const bId = b.lines.find((l) => l.startsWith('WELCOME')).split(' ')[1];
+b.ws.send(`SIGNAL ${aId} {"type":"offer","sdp":"v=0"}`);
+check(await waitFor(() => a.lines.includes(`SIGNAL ${bId} {"type":"offer","sdp":"v=0"}`)), 'SIGNAL is relayed to the named Member');
+
 const rooms = await (await fetch(`${base}/rooms`)).text();
 check(rooms.includes(`ROOM ${room} 2\n`), '/rooms lists the Room with 2 Members');
 

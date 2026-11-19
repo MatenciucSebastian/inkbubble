@@ -14,7 +14,7 @@ body {
 }
 #room:not([hidden]) {
   display: grid;
-  grid-template: auto 1fr auto / 1fr 12rem;
+  grid-template: auto 1fr auto / 1fr 18rem;
   height: 100dvh;
 }
 #toolbar {
@@ -56,8 +56,27 @@ body {
   cursor: crosshair;
 }
 aside {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   padding: 0.5rem;
-  overflow: auto;
+}
+#messages {
+  flex: 1;
+  min-height: 4rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+#chat {
+  display: flex;
+  gap: 0.25rem;
+}
+#chat input {
+  flex: 1;
+  min-width: 0;
 }
 #status {
   grid-column: 1 / -1;
@@ -68,5 +87,8 @@ aside {
 @media (max-width: 40rem) {
   #room:not([hidden]) {
     grid-template: auto 1fr auto auto / 1fr;
+  }
+  aside {
+    max-height: 40dvh;
   }
 }
