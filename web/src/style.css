@@ -13,6 +13,10 @@
   --stamp-ink: #e5003a; /* the Room id sits half on the white Board, so it keeps the deeper red in both themes */
   --board-hint: #6e6e78; /* on the Board, which is paper in both themes */
   --board-inner: transparent; /* dark mode adds a dark line inside the light frame, so the frame shows against white */
+  --note-paper: #ffffff; /* notes are paper in both themes */
+  --note-ink: #111114;
+  --note-fold: #d4d4da;
+  --tape: rgb(17 17 20 / 0.14);
   --display: 'Dela Gothic One', 'Arial Black', Impact, sans-serif;
   --bubble: 'Shantell Sans', 'Comic Sans MS', 'Chalkboard SE', cursive;
   --ui: 'Zen Kaku Gothic New', 'Segoe UI', system-ui, sans-serif;
@@ -29,6 +33,7 @@
     --on-ink: #111114;
     --tone: rgb(241 241 238 / 0.13);
     --board-inner: var(--page);
+    --tape: rgb(241 241 238 / 0.32);
     color-scheme: dark;
   }
 }
@@ -804,19 +809,45 @@ input {
   min-height: 16rem;
   padding: 14px 16px 16px;
 }
+/* A paper note taped into the panel: tilted, a strip of tape, a folded corner, a soft shadow.
+   Paper stays white in both themes, like the Board. */
 .link-note {
+  position: relative;
   display: flex;
   gap: 8px;
   align-items: flex-start;
-  margin: 12px 0 0;
-  padding: 0.6em 0.75em;
-  border: 2px dashed var(--ink);
-  font: 500 0.85rem/1.4 var(--ui);
+  margin: 20px 6px 8px;
+  padding: 1em 1.1em 1.2em;
+  /* the bottom-right corner is cut away; ::after draws the fold over it */
+  background: linear-gradient(315deg, transparent 12.7px, var(--note-paper) 12.7px);
+  color: var(--note-ink);
+  font: 400 0.95rem/1.4 var(--bubble);
+  transform: rotate(-1.2deg);
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.28)); /* follows the cut corner, unlike box-shadow */
+}
+.link-note::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 76px;
+  height: 20px;
+  transform: translateX(-50%) rotate(3deg);
+  background: var(--tape);
+}
+.link-note::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  background: linear-gradient(to top left, transparent 50%, var(--note-fold) 50%);
 }
 .link-note svg.i {
   width: 1.1rem;
   height: 1.1rem;
-  margin-top: 0.1em;
+  margin-top: 0.15em;
 }
 .solo {
   display: grid;
