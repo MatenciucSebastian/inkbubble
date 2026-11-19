@@ -6,13 +6,15 @@
 //                      DRAW <type> <outline> <fill> <x1> <y1> <x2> <y2> [<x> <y> ...]
 //                      UNDO                              remove your own latest Shape
 //                      CLEAR
+//                      RESTORE                           bring back what the last CLEAR removed (within 10 s)
 //                      SIGNAL <member_id> <payload>      WebRTC setup for a Direct link, relayed to that Member
 //   server -> client   WELCOME <member_id>
 //                      MEMBER <member_id> <display name>  someone present (or arriving)
 //                      LEFT <member_id>
 //                      SHAPE <id> <type> <outline> <fill> <x1> <y1> ...
 //                      REMOVE <id> <shape_id>
-//                      CLEAR <id>
+//                      CLEAR <id> [<member_id>]          who cleared; absent when a reconnect is reset
+//                      RESTORED <member_id>              followed by the brought-back Shapes, with new ids
 //                      SIGNAL <from_member_id> <payload>
 //                      FULL room | FULL server | FULL board
 // type: line | rectangle | circle | ellipse | pen. Colors are #rrggbb. fill is "-" (none) or
@@ -37,6 +39,7 @@ class Room {
 public:
     static constexpr size_t MAX_MEMBERS = 8;
     static constexpr size_t MAX_BOARD_BYTES = 8 << 20;  // bounds memory; past it, Members must CLEAR
+    static constexpr int RESTORE_SECONDS = 10;          // how long a CLEAR can be taken back
 
     explicit Room(unsigned long long clear_id) : clear_id_(clear_id) {}
 
@@ -45,8 +48,8 @@ public:
     // Adds a Member; they get everyone present plus the Board events after `last_id`.
     void join(int member, const std::string& name, unsigned long long last_id, std::vector<Outgoing>& out);
     void leave(int member, std::vector<Outgoing>& out);
-    // One line from a Member (DRAW, UNDO, CLEAR or SIGNAL). Anything invalid is ignored.
-    void handle(int member, const std::string& line, std::vector<Outgoing>& out);
+    // One line from a Member (DRAW, UNDO, CLEAR, RESTORE or SIGNAL). Anything invalid is ignored.
+    void handle(int member, const std::string& line, std::vector<Outgoing>& out, time_t now = time(nullptr));
 
     time_t empty_since = 0;
 
@@ -60,6 +63,8 @@ private:
     std::vector<Event> events_;           // since the last CLEAR; events_[i] has id clear_id_ + 1 + i
     unsigned long long clear_id_;
     size_t bytes_ = 0;
+    std::vector<Event> cleared_;  // the live Shapes the last CLEAR removed, until RESTORE or restore_until_
+    time_t restore_until_ = 0;
 
     unsigned long long next_id() const { return clear_id_ + events_.size() + 1; }
     void broadcast(const std::string& text, std::vector<Outgoing>& out) const;

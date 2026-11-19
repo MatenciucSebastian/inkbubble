@@ -163,11 +163,33 @@ static void test_room() {
     CHECK(has(got(out, 5), "CLEAR 1000\n"));
 
     out.clear();
+    room.handle(3, "CLEAR", out, 5000);
+    CHECK(got(out, 1) == "CLEAR 1004 3\n");  // says who cleared
+
+    out.clear();  // RESTORE within 10 s brings back the live Shape (Bo's pen; Ana's rectangle was undone) with a new id
+    room.handle(4, "RESTORE", out, 5010);
+    CHECK(got(out, 1) == "RESTORED 4\nSHAPE 1005 pen #000000 - 1 1 2 2 3 3\n");
+    out.clear();
+    room.handle(4, "RESTORE", out, 5010);  // only once
+    CHECK(out.empty());
+    room.handle(3, "UNDO", out);  // Bo is member 3 now, so the restored pen isn't his to undo (it was member 2's)
+    CHECK(out.empty());
+    room.handle(3, "CLEAR", out, 6000);
+    out.clear();
+    room.handle(3, "RESTORE", out, 6011);  // too late
+    CHECK(out.empty());
+    out.clear();
+    room.handle(3, "DRAW line #000000 - 0 0 1 1", out);  // ids carry on after the restore and the second CLEAR
+    room.handle(3, "CLEAR", out, 7000);
+    out.clear();
+    room.handle(1, "RESTORE", out, 7001);
+    room.handle(3, "UNDO", out);  // the drawer of a restored Shape can still undo it
+    CHECK(has(got(out, 1), "RESTORED 1\nSHAPE ") && has(got(out, 1), "\nREMOVE "));
+    out.clear();
     room.handle(3, "CLEAR", out);
-    CHECK(got(out, 1) == "CLEAR 1004\n");
     out.clear();
     room.join(6, "Ed", 0, out);
-    CHECK(has(got(out, 6), "CLEAR 1004\n") && !has(got(out, 6), "SHAPE"));
+    CHECK(has(got(out, 6), "CLEAR 1011\n") && !has(got(out, 6), "SHAPE"));  // a joiner's reset names nobody
 
     std::string stroke = "DRAW pen #000000 -";  // fill the Board, then it refuses more until a CLEAR
     for (int i = 0; i < 2000; i++) stroke += " -9999 -9999";

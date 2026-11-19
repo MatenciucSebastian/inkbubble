@@ -77,7 +77,7 @@ void Room::leave(int member, std::vector<Outgoing>& out) {
     if (members_.empty()) empty_since = time(nullptr);
 }
 
-void Room::handle(int member, const std::string& line, std::vector<Outgoing>& out) {
+void Room::handle(int member, const std::string& line, std::vector<Outgoing>& out, time_t now) {
     if (line.compare(0, 7, "SIGNAL ") == 0) {  // before tokenizing: the payload is passed on as-is
         size_t space = line.find(' ', 7);
         int to;
@@ -109,10 +109,23 @@ void Room::handle(int member, const std::string& line, std::vector<Outgoing>& ou
             }
         }
     } else if (t[0] == "CLEAR" && t.size() == 1) {
+        cleared_.clear();
+        for (auto& e : events_)
+            if (e.author && !e.removed) cleared_.push_back(e);  // live Shapes only
+        restore_until_ = now + RESTORE_SECONDS;
         clear_id_ = next_id();
         events_.clear();
         bytes_ = 0;
-        broadcast("CLEAR " + std::to_string(clear_id_), out);
+        broadcast("CLEAR " + std::to_string(clear_id_) + " " + std::to_string(member), out);
+    } else if (t[0] == "RESTORE" && t.size() == 1) {
+        if (cleared_.empty() || now > restore_until_) return;
+        size_t bytes = 0;
+        for (auto& e : cleared_) bytes += e.line.size();
+        if (bytes_ + bytes > MAX_BOARD_BYTES) return out.push_back({member, "FULL board"});
+        broadcast("RESTORED " + std::to_string(member), out);
+        for (auto& e : cleared_)  // re-issued on top of anything drawn since, keeping each author's Undo
+            add_event("SHAPE " + std::to_string(next_id()) + e.line.substr(e.line.find(' ', 6)), e.author, out);
+        cleared_.clear();
     }
 }
 
