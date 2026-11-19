@@ -1,0 +1,4 @@
+server/inkbubble
+server/unit
+node_modules/
+web/dist/

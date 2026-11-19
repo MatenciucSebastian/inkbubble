@@ -1,0 +1,6 @@
+services:
+  inkbubble:
+    build: .
+    ports:
+      - "8080:8080"
+    init: true # passes Ctrl+C / docker stop on to the server
