@@ -7,6 +7,25 @@ const GIVE_UP_MS = 10_000; // a link still not open by then shows as "no direct 
 
 export const cleanMessage = (text: string) => text.replace(/[\x00-\x1f\x7f]/g, ' ').trim().slice(0, MAX_MESSAGE);
 
+// "Cy", "Cy and Di", "Cy, Di and Ed".
+export const nameList = (names: string[]) =>
+  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+
+// The note under your own Message when it missed someone; '' when it reached everyone else.
+export function missedNote(missed: string[], others: number) {
+  if (!missed.length) return '';
+  return missed.length === others && others > 1 ? 'Nobody else got this' : `${nameList(missed)} didn’t get this`;
+}
+
+// The standing note above the Chat while some Members have no Direct link; '' when everyone is linked.
+export function linkNote(unreachable: string[], others: number) {
+  if (!unreachable.length) return '';
+  const why = 'couldn’t connect directly (often a different network). The Board still works for everyone.';
+  return unreachable.length === others && others > 1
+    ? `Nobody can chat with you right now: your browser ${why}`
+    : `${nameList(unreachable)} can’t chat with you: your browsers ${why}`;
+}
+
 interface Link {
   pc?: RTCPeerConnection; // missing when this browser has WebRTC turned off
   channel?: RTCDataChannel;
@@ -69,13 +88,13 @@ export class Mesh {
     }
   }
 
-  // Sends to every open Direct link; returns how many Members it reached.
-  send(text: string): number {
-    let reached = 0;
-    for (const link of this.links.values()) {
+  // Sends to every open Direct link; returns the Members it reached.
+  send(text: string): number[] {
+    const reached: number[] = [];
+    for (const [member, link] of this.links) {
       if (link.channel?.readyState === 'open') {
         link.channel.send(text);
-        reached++;
+        reached.push(member);
       }
     }
     return reached;

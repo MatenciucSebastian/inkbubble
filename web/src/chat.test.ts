@@ -1,7 +1,7 @@
 // Run: npm test. Node has no WebRTC, so a stand-in RTCPeerConnection records what the Mesh does with it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cleanMessage, MAX_MESSAGE, Mesh } from './chat.ts';
+import { cleanMessage, linkNote, MAX_MESSAGE, Mesh, missedNote, nameList } from './chat.ts';
 
 class FakePeerConnection {
   offered = false;
@@ -59,9 +59,23 @@ test('with WebRTC turned off, Members show as unreachable instead of breaking th
   const mesh = new Mesh(() => {}, () => {}, () => {});
   mesh.sync(5, [2, 5]);
   assert.equal(mesh.state(2), 'none');
-  assert.equal(mesh.send('hi'), 0);
+  assert.deepEqual(mesh.send('hi'), []);
   mesh.sync(5, []);
   (globalThis as any).RTCPeerConnection = real;
+});
+
+test('notes name who missed a Message and who is unreachable', () => {
+  assert.equal(nameList(['Cy']), 'Cy');
+  assert.equal(nameList(['Cy', 'Di']), 'Cy and Di');
+  assert.equal(nameList(['Cy', 'Di', 'Ed']), 'Cy, Di and Ed');
+  assert.equal(missedNote([], 2), '');
+  assert.equal(missedNote(['Cy'], 1), 'Cy didn’t get this'); // alone with Cy: name them, not "nobody"
+  assert.equal(missedNote(['Cy'], 2), 'Cy didn’t get this');
+  assert.equal(missedNote(['Cy', 'Di'], 2), 'Nobody else got this');
+  assert.equal(linkNote([], 3), '');
+  assert.match(linkNote(['Cy'], 1), /^Cy can’t chat with you: your browsers couldn’t connect/);
+  assert.match(linkNote(['Cy', 'Di'], 3), /^Cy and Di can’t chat with you/);
+  assert.match(linkNote(['Cy', 'Di'], 2), /^Nobody can chat with you right now/);
 });
 
 test('incoming Messages are one clean line, capped', () => {

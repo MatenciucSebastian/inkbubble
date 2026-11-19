@@ -28,10 +28,10 @@ Native Windows is not supported, because the server uses POSIX sockets; use Dock
 
 ## What it does
 
-- **Rooms by link.** New room makes `/r/<id>`; the Lobby lists the open Rooms and how many people are in each.
-- **The Board.** Pen, line, rectangle, circle and ellipse, in any colour, with solid or screentone fills (dots, hatching). Undo removes your own last Shape; Clear empties the Board for everyone.
-- **The Chat.** Speech bubbles beside the Board, sent directly between browsers. If two browsers can't connect, the member list says "no direct link" and your Message tells you how many people it reached.
-- **Reconnects.** A dropped connection resumes by itself and receives only what it missed.
+- **Rooms by link.** New room makes `/r/<id>` and Invite copies its link; the Lobby lists the open Rooms and how many people are in each. A full Room sends you back with the reason instead of letting you in.
+- **The Board.** Pen, line, rectangle, circle and ellipse, in any colour, with solid or screentone fills (dots, hatching). Undo takes back your own last drawing. Clear empties the Board for everyone, says who did it, and anyone can bring it back for 10 seconds.
+- **The Chat.** Speech bubbles beside the Board, sent directly between browsers, with join and leave lines. If two browsers can't connect, the member list says "no direct link", a note above the Chat explains it, and your Message says who didn't get it.
+- **Reconnects.** A dropped connection resumes by itself and receives only what it missed; drawing pauses until it's back.
 
 | Lobby | A Room in dark mode |
 | --- | --- |

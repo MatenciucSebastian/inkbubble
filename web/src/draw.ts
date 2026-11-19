@@ -58,7 +58,8 @@ export function drawShape(ctx: CanvasRenderingContext2D, s: Shape, dashed = fals
     ctx.fill();
   }
   ctx.setLineDash(dashed ? [8, 6] : []);
-  ctx.lineWidth = 4;
+  // 4 Board units, but never thinner than 1.6 screen pixels: on a phone the Board is scaled far down.
+  ctx.lineWidth = Math.max(4, (1.6 * devicePixelRatio) / ctx.getTransform().a);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.strokeStyle = s.outline;

@@ -25,8 +25,10 @@ test('the Board follows the server', () => {
   b.apply('LEFT 1');
   assert.deepEqual([...b.members.keys()], [3]);
   assert.deepEqual(b.apply('FULL board'), { kind: 'full', what: 'board' });
-  b.apply('CLEAR 1004');
+  assert.deepEqual(b.apply('CLEAR 1004 3'), { kind: 'redraw', clearedBy: 3 }); // names who cleared
   assert.equal(b.shapes.size, 0);
+  assert.deepEqual(b.apply('CLEAR 1004 3'), { kind: 'redraw' }); // nothing was there to clear: no notice
+  assert.deepEqual(b.apply('RESTORED 3'), { kind: 'restored', by: 3 });
 
   b.apply('WELCOME 7'); // a reconnect: new member id, the list comes again, the Board position is kept
   assert.equal(b.me, 7);

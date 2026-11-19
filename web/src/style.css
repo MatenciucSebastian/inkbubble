@@ -7,8 +7,12 @@
   --ink: #111114;
   --muted: #55555f;
   --accent: #e5003a;
+  --on-accent: #ffffff;
   --on-ink: #ffffff;
   --tone: rgb(17 17 20 / 0.26);
+  --stamp-ink: #e5003a; /* the Room id sits half on the white Board, so it keeps the deeper red in both themes */
+  --board-hint: #6e6e78; /* on the Board, which is paper in both themes */
+  --board-inner: transparent; /* dark mode adds a dark line inside the light frame, so the frame shows against white */
   --display: 'Dela Gothic One', 'Arial Black', Impact, sans-serif;
   --bubble: 'Shantell Sans', 'Comic Sans MS', 'Chalkboard SE', cursive;
   --ui: 'Zen Kaku Gothic New', 'Segoe UI', system-ui, sans-serif;
@@ -21,8 +25,10 @@
     --ink: #f1f1ee;
     --muted: #a6a6b0;
     --accent: #ff3f6f;
+    --on-accent: #111114;
     --on-ink: #111114;
     --tone: rgb(241 241 238 / 0.13);
+    --board-inner: var(--page);
     color-scheme: dark;
   }
 }
@@ -83,7 +89,17 @@ h2 {
 }
 ::selection {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
+}
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+html {
+  scrollbar-color: var(--muted) var(--page);
+}
+input {
+  caret-color: var(--accent);
 }
 
 .panel {
@@ -92,7 +108,7 @@ h2 {
   border: var(--line) solid var(--ink);
 }
 .label {
-  font: 700 0.68rem/1 var(--ui);
+  font: 700 0.75rem/1 var(--ui);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
@@ -141,6 +157,11 @@ h2 {
 .pill:active {
   transform: translate(2px, 2px);
   box-shadow: 1px 1px 0 var(--accent);
+}
+.pill.small {
+  padding: 0.6em 1.1em;
+  font-size: 0.85rem;
+  box-shadow: 3px 3px 0 var(--accent);
 }
 
 /* Speech bubble: ink outline with a tail. --bubble-bg lets the tail's inner fill match the bubble. */
@@ -291,7 +312,29 @@ h2 {
   font: 1.45rem/1 var(--display);
   overflow-wrap: anywhere;
 }
-.empty-note {
+.room-card.full {
+  border-style: dashed;
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.room-card.full:hover {
+  transform: none;
+  box-shadow: none;
+}
+/* An empty manga panel: dashed frame, one speech bubble, the next step. */
+.empty-panel {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  max-width: 34rem;
+  padding: 28px 24px 22px;
+  border: var(--line) dashed var(--ink);
+}
+.empty-panel .bubble {
+  font-size: 1.15rem;
+}
+.empty-panel p:last-child {
+  margin: 0;
   color: var(--muted);
 }
 
@@ -342,6 +385,10 @@ h2 {
 .join-panel .pill {
   justify-self: start;
 }
+.join-panel .join-error {
+  position: static;
+  max-width: none;
+}
 .join-foot {
   display: flex;
   justify-content: space-between;
@@ -365,7 +412,7 @@ h2 {
   grid-area: tools;
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
+  align-items: stretch; /* every group is as tall as the tallest, so the legends line up */
   gap: 10px 22px;
   padding: 10px 14px;
 }
@@ -376,7 +423,16 @@ h2 {
   gap: 7px;
   border: 0;
   margin: 0;
-  padding: 16px 0 0;
+  padding: 19px 0 0;
+}
+.group:disabled > :not(legend) {
+  opacity: 0.3;
+}
+.group:disabled .swatch {
+  cursor: not-allowed;
+}
+.fill-colors {
+  display: contents;
 }
 .group legend {
   position: absolute;
@@ -459,7 +515,8 @@ h2 {
   background: var(--panel);
 }
 .swatch.custom .plus {
-  font: 1.1rem/1 var(--display);
+  width: 1rem;
+  height: 1rem;
   pointer-events: none;
 }
 .swatch.custom.picked {
@@ -481,7 +538,7 @@ h2 {
   gap: 8px;
   align-items: center;
   margin-left: auto;
-  padding-top: 16px;
+  padding-top: 19px;
 }
 .chip {
   display: inline-flex;
@@ -500,6 +557,23 @@ h2 {
   background: var(--ink);
   color: var(--on-ink);
 }
+.chip.danger {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.chip.danger:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.chip.small {
+  height: 2.1rem;
+  padding: 0.3em 0.8em;
+  font-size: 0.8rem;
+}
+.chip.small svg.i {
+  width: 1rem;
+  height: 1rem;
+}
 .confirm {
   position: fixed;
   z-index: 5;
@@ -510,14 +584,14 @@ h2 {
 }
 .confirm::before {
   left: auto;
-  right: 34px;
+  right: var(--tail, 34px); /* main.ts points the tail at the Clear button */
   top: -12px;
   bottom: auto;
   clip-path: polygon(100% 0, 100% 100%, 0 100%);
 }
 .confirm::after {
   left: auto;
-  right: 36.5px;
+  right: calc(var(--tail, 34px) + 2.5px);
   top: -6px;
   bottom: auto;
   clip-path: polygon(100% 0, 100% 100%, 0 100%);
@@ -538,7 +612,7 @@ h2 {
 .confirm .danger {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 /* The Board panel hugs the canvas, which main.ts sizes to the largest 16:10 box that fits. */
@@ -556,12 +630,37 @@ h2 {
   box-sizing: content-box;
   background: var(--board);
   border: var(--line) solid var(--ink);
+  box-shadow: inset 0 0 0 2px var(--board-inner);
 }
 .board-panel canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+}
+.board-panel.offline canvas {
+  opacity: 0.45;
+}
+.board-panel.offline #preview {
+  cursor: not-allowed;
+}
+.board-hint {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  margin: 0;
+  color: var(--board-hint);
+  font: clamp(1rem, 2.4vw, 1.6rem) / 1 var(--display);
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.board-hint svg {
+  width: 1em;
+  height: 1em;
 }
 #preview {
   touch-action: none;
@@ -571,6 +670,9 @@ h2 {
   font-size: 1.35rem;
   top: -0.75em;
 }
+.room .stamp span {
+  color: var(--stamp-ink);
+}
 .narration {
   position: absolute;
   z-index: 2;
@@ -578,11 +680,28 @@ h2 {
   left: 16px;
   max-width: min(70%, 26rem);
   margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em 0.8em;
   background: var(--ink);
   color: var(--on-ink);
   padding: 0.5em 0.85em;
   font: 700 0.9rem/1.3 var(--ui);
   box-shadow: 4px 4px 0 var(--accent);
+}
+.narration button {
+  padding: 0.35em 0.8em;
+  border: 2px solid var(--on-ink);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--on-ink);
+  font: 700 0.8rem/1 var(--ui);
+  cursor: pointer;
+}
+.narration button:hover {
+  background: var(--on-ink);
+  color: var(--ink);
 }
 
 .side {
@@ -619,6 +738,22 @@ h2 {
 }
 .cast {
   padding: 14px 16px;
+}
+.cast-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.link-field {
+  width: 100%;
+  margin-top: 10px;
+  padding: 0.45em 0.7em;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--page);
+  color: var(--ink);
+  font: 500 0.85rem var(--ui);
 }
 .cast ul {
   list-style: none;
@@ -657,7 +792,7 @@ h2 {
   color: var(--muted);
 }
 .tag.none {
-  color: var(--accent);
+  color: var(--ink); /* a warning, not the brand red: the icon and words carry it */
 }
 .tag svg {
   width: 1rem;
@@ -669,10 +804,49 @@ h2 {
   min-height: 16rem;
   padding: 14px 16px 16px;
 }
+.link-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 12px 0 0;
+  padding: 0.6em 0.75em;
+  border: 2px dashed var(--ink);
+  font: 500 0.85rem/1.4 var(--ui);
+}
+.link-note svg.i {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.1em;
+}
+.solo {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 0.8em 1em;
+}
+.solo strong {
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+.solo .pill {
+  margin-top: 4px;
+}
+.solo small {
+  color: var(--muted);
+  font: 500 0.8rem/1.4 var(--ui);
+}
+.chat-hint {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font: 500 0.85rem/1.45 var(--ui);
+}
 #messages {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-width: thin;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14px); /* earlier Messages fade under the heading */
   list-style: none;
   margin: 12px -6px 12px 0;
   padding: 4px 6px 0 2px;
@@ -713,13 +887,22 @@ h2 {
   display: none;
 }
 .msg .note {
-  font: 700 0.72rem/1 var(--ui);
-  color: var(--accent);
+  font: italic 500 0.78rem/1.2 var(--ui);
+  color: var(--muted);
   margin-top: -4px;
+}
+.msg.system {
+  align-self: center;
+  max-width: none;
+  margin: 2px 0;
+  font: 700 0.75rem/1.3 var(--ui);
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  text-align: center;
 }
 @media (prefers-reduced-motion: no-preference) {
   .msg.new .bubble {
-    animation: pop 260ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+    animation: pop 240ms cubic-bezier(0.25, 1.3, 0.4, 1) both; /* a small manga "pop", softened */
   }
   @keyframes pop {
     from {
@@ -749,21 +932,33 @@ h2 {
   box-shadow: 0 0 0 3px var(--accent);
 }
 .send {
-  width: 2.75rem;
   height: 2.75rem;
   flex: none;
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0 1em;
   border: 0;
-  border-radius: 50%;
+  border-radius: 999px;
   background: var(--ink);
   color: var(--on-ink);
+  font: 0.95rem/1 var(--display);
   cursor: pointer;
   box-shadow: 3px 3px 0 var(--accent);
 }
 .send svg {
-  width: 1.2rem;
-  height: 1.2rem;
+  width: 0.85rem;
+  height: 0.85rem;
+}
+.unread {
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+}
+.unread:hover {
+  transform: translate(-50%, -2px);
 }
 .side-foot {
   margin: 0;
@@ -789,5 +984,27 @@ h2 {
   }
   .spark.s1 {
     left: 55%;
+  }
+  .spark.s2 {
+    display: none; /* it lands on the hero bubble's text at this width */
+  }
+  /* One scrolling row of tools, so the Board starts right under it. */
+  .toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .group,
+  .actions {
+    flex: none;
+  }
+}
+@media (pointer: coarse) {
+  .tool,
+  .swatch,
+  .chip,
+  .chip.small {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
   }
 }

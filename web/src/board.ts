@@ -14,7 +14,8 @@ export interface Shape {
 
 export type Change =
   | { kind: 'shape'; shape: Shape } // goes on top of everything drawn so far
-  | { kind: 'redraw' }
+  | { kind: 'redraw'; clearedBy?: number } // clearedBy: who pressed Clear, when there was something to clear
+  | { kind: 'restored'; by: number } // the brought-back Shapes follow as 'shape' changes
   | { kind: 'members' }
   | { kind: 'full'; what: string };
 
@@ -47,10 +48,14 @@ export class Board {
         this.lastId = Number(a);
         this.shapes.delete(Number(b));
         return { kind: 'redraw' };
-      case 'CLEAR':
+      case 'CLEAR': {
+        const had = this.shapes.size > 0;
         this.lastId = Number(a);
         this.shapes.clear();
-        return { kind: 'redraw' };
+        return b && had ? { kind: 'redraw', clearedBy: Number(b) } : { kind: 'redraw' };
+      }
+      case 'RESTORED':
+        return { kind: 'restored', by: Number(a) };
       case 'FULL':
         return { kind: 'full', what: a };
     }

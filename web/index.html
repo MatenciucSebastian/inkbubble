@@ -12,10 +12,12 @@
       <symbol id="i-pen" viewBox="0 0 24 24"><path d="M3.5 17.5c2.5-.5 3.5-6.5 6.5-7s2.5 5 5.5 4.5S18 7 20.5 5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" /></symbol>
       <symbol id="i-line" viewBox="0 0 24 24"><path d="M5 19 19 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" /></symbol>
       <symbol id="i-rect" viewBox="0 0 24 24"><rect x="4.5" y="6.5" width="15" height="11" fill="none" stroke="currentColor" stroke-width="2.4" /></symbol>
-      <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2.4" /><circle cx="12" cy="12" r="1.7" fill="currentColor" /></symbol>
+      <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.4" /><path d="M12 12h8" stroke="currentColor" stroke-width="2" stroke-dasharray="2 2" /><circle cx="12" cy="12" r="1.8" fill="currentColor" /></symbol>
       <symbol id="i-ellipse" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="5.5" fill="none" stroke="currentColor" stroke-width="2.4" /></symbol>
       <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4.5 10H14a5 5 0 0 1 0 10h-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></symbol>
-      <symbol id="i-clear" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" /></symbol>
+      <symbol id="i-erase" viewBox="0 0 24 24"><path d="M14.5 4.5 20 10l-8.5 8.5H7L4 15.5a1.5 1.5 0 0 1 0-2.1zM9 10l5.5 5.5M11.5 18.5H20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" /></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></symbol>
       <symbol id="i-nolink" viewBox="0 0 24 24"><path d="M10 7.5 8.5 6a3.5 3.5 0 0 0-5 5L5 12.5M14 16.5l1.5 1.5a3.5 3.5 0 0 0 5-5L19 11.5M4 20 20 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></symbol>
     </svg>
     <div class="gutter-tone" aria-hidden="true"></div>
@@ -37,13 +39,17 @@
           </button>
         </div>
         <ul id="rooms" class="rooms"></ul>
-        <p id="no-rooms" class="empty-note">No open rooms yet. Start one with New room and share its link.</p>
+        <div id="no-rooms" class="empty-panel">
+          <p class="bubble">No Rooms are open right now.</p>
+          <p>Press New room to start a blank page, then send its link to whoever you want to draw with.</p>
+        </div>
       </section>
     </main>
 
     <main id="join-view" class="view join" hidden>
       <form id="join" class="panel join-panel">
         <p class="stamp knockout">Room <span id="join-room"></span></p>
+        <p id="join-error" class="narration join-error" role="alert" hidden></p>
         <label class="bubble join-bubble" for="name">
           <span>What should everyone call you?</span>
           <input id="name" maxlength="24" required autocomplete="nickname" placeholder="Display name" />
@@ -56,7 +62,7 @@
     <main id="room" class="view room" hidden>
       <div id="toolbar" class="panel toolbar" role="toolbar" aria-label="Drawing tools">
         <fieldset class="group">
-          <legend class="label">Tool</legend>
+          <legend class="label" id="tool-legend">Tool: Pen</legend>
           <label class="tool" title="Pen"><input type="radio" name="tool" value="pen" checked /><svg class="i" aria-hidden="true"><use href="#i-pen" /></svg><span class="sr-only">Pen</span></label>
           <label class="tool" title="Line"><input type="radio" name="tool" value="line" /><svg class="i" aria-hidden="true"><use href="#i-line" /></svg><span class="sr-only">Line</span></label>
           <label class="tool" title="Rectangle"><input type="radio" name="tool" value="rectangle" /><svg class="i" aria-hidden="true"><use href="#i-rect" /></svg><span class="sr-only">Rectangle</span></label>
@@ -68,23 +74,25 @@
           <label class="swatch" style="--c: #111114" title="Black"><input type="radio" name="ink" value="#111114" checked /><span class="sr-only">Black ink</span></label>
           <label class="swatch" style="--c: #ffffff" title="White"><input type="radio" name="ink" value="#ffffff" /><span class="sr-only">White ink</span></label>
           <label class="swatch" style="--c: #e5003a" title="Red"><input type="radio" name="ink" value="#e5003a" /><span class="sr-only">Red ink</span></label>
-          <label class="swatch custom" title="Any colour"><input type="color" id="ink" value="#2457c5" aria-label="Any ink colour" /><span class="plus" aria-hidden="true">+</span></label>
+          <label class="swatch custom" title="Any colour"><input type="color" id="ink" value="#2457c5" aria-label="Any ink colour" /><svg class="plus" aria-hidden="true"><use href="#i-plus" /></svg></label>
         </fieldset>
-        <fieldset class="group" data-color="fill">
-          <legend class="label">Fill</legend>
+        <fieldset class="group" data-color="fill" id="fill-group" disabled title="Pen and Line draw only an outline">
+          <legend class="label" id="fill-legend">Fill: shapes only</legend>
           <label class="swatch square none" title="No fill"><input type="radio" name="fill-style" value="-" checked /><span class="sr-only">No fill</span></label>
           <label class="swatch square solid" title="Solid"><input type="radio" name="fill-style" value="solid" /><span class="sr-only">Solid fill</span></label>
           <label class="swatch square dots" title="Dot screentone"><input type="radio" name="fill-style" value="dots" /><span class="sr-only">Dot screentone</span></label>
           <label class="swatch square hatch" title="Hatching"><input type="radio" name="fill-style" value="hatch" /><span class="sr-only">Hatching</span></label>
-          <span class="sep" aria-hidden="true"></span>
-          <label class="swatch" style="--c: #111114" title="Black"><input type="radio" name="fill" value="#111114" checked /><span class="sr-only">Black fill</span></label>
-          <label class="swatch" style="--c: #ffffff" title="White"><input type="radio" name="fill" value="#ffffff" /><span class="sr-only">White fill</span></label>
-          <label class="swatch" style="--c: #e5003a" title="Red"><input type="radio" name="fill" value="#e5003a" /><span class="sr-only">Red fill</span></label>
-          <label class="swatch custom" title="Any colour"><input type="color" id="fill" value="#f2c200" aria-label="Any fill colour" /><span class="plus" aria-hidden="true">+</span></label>
+          <span class="fill-colors" hidden>
+            <span class="sep" aria-hidden="true"></span>
+            <label class="swatch" style="--c: #111114" title="Black"><input type="radio" name="fill" value="#111114" checked /><span class="sr-only">Black fill</span></label>
+            <label class="swatch" style="--c: #ffffff" title="White"><input type="radio" name="fill" value="#ffffff" /><span class="sr-only">White fill</span></label>
+            <label class="swatch" style="--c: #e5003a" title="Red"><input type="radio" name="fill" value="#e5003a" /><span class="sr-only">Red fill</span></label>
+            <label class="swatch custom" title="Any colour"><input type="color" id="fill" value="#f2c200" aria-label="Any fill colour" /><svg class="plus" aria-hidden="true"><use href="#i-plus" /></svg></label>
+          </span>
         </fieldset>
         <div class="actions">
-          <button id="undo" class="chip" type="button" title="Ctrl+Z"><svg class="i" aria-hidden="true"><use href="#i-undo" /></svg>Undo</button>
-          <button id="clear" class="chip" type="button"><svg class="i" aria-hidden="true"><use href="#i-clear" /></svg>Clear</button>
+          <button id="undo" class="chip" type="button" title="Undo your last Shape (Ctrl+Z)"><svg class="i" aria-hidden="true"><use href="#i-undo" /></svg>Undo</button>
+          <button id="clear" class="chip danger" type="button" title="Wipe the Board for everyone"><svg class="i" aria-hidden="true"><use href="#i-erase" /></svg>Clear</button>
         </div>
       </div>
       <div id="confirm-clear" class="bubble confirm" role="alertdialog" aria-label="Clear the Board" hidden>
@@ -95,7 +103,8 @@
       <section id="board" class="board-area" aria-label="Board">
         <div class="board-panel">
           <h1 class="stamp knockout">Room <span id="room-id"></span></h1>
-          <p id="status" class="narration" role="status" hidden></p>
+          <div id="status" class="narration" role="status" hidden><span id="status-text"></span><button id="status-action" type="button" hidden></button></div>
+          <p id="board-hint" class="board-hint" aria-hidden="true"><svg aria-hidden="true"><use href="#i-sparkle" /></svg>Drag anywhere to draw</p>
           <canvas id="shapes"></canvas>
           <canvas id="preview" aria-label="Board: drag to draw"></canvas>
         </div>
@@ -103,19 +112,33 @@
 
       <aside class="side">
         <section class="panel cast" aria-labelledby="cast-title">
-          <h2 id="cast-title">Here <span class="count" id="member-count">0</span></h2>
+          <div class="cast-head">
+            <h2 id="cast-title">Here <span class="count" id="member-count">0</span></h2>
+            <button id="invite" class="chip small copy-link" type="button"><svg class="i" aria-hidden="true"><use href="#i-link" /></svg><span>Invite</span></button>
+          </div>
+          <input id="link-field" class="link-field" readonly aria-label="This Room's link" hidden />
           <ul id="members"></ul>
         </section>
         <section class="panel chat-panel" aria-labelledby="chat-title">
           <h2 id="chat-title">Chat</h2>
+          <p id="link-note" class="link-note" hidden><svg class="i" aria-hidden="true"><use href="#i-nolink" /></svg><span></span></p>
+          <div id="solo" class="bubble solo" hidden>
+            <strong>Only you here so far.</strong>
+            <span>Send this Room’s link to someone to draw together.</span>
+            <button class="pill small copy-link" type="button"><svg aria-hidden="true"><use href="#i-sparkle" /></svg><span>Copy link</span></button>
+            <small id="lan-hint" hidden>On another device, open it with this computer’s network address instead of “localhost”.</small>
+          </div>
+          <p id="chat-hint" class="chat-hint" hidden>Say hi. Messages go straight to the others’ browsers, so anyone who joins later won’t see earlier ones.</p>
           <ol id="messages" aria-live="polite"></ol>
           <form id="chat">
             <input id="message" maxlength="500" autocomplete="off" required placeholder="Say something" aria-label="Message" />
-            <button class="send" aria-label="Send"><svg aria-hidden="true"><use href="#i-sparkle" /></svg></button>
+            <button class="send"><span>Send</span><svg aria-hidden="true"><use href="#i-sparkle" /></svg></button>
           </form>
         </section>
         <p class="side-foot"><a href="/">Leave the Room</a></p>
       </aside>
+      <button id="unread" class="pill unread" type="button" hidden>New message below</button>
+      <p id="announce" class="sr-only" role="status"></p>
     </main>
 
     <script type="module" src="/src/main.ts"></script>
