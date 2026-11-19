@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Inkbubble</title>
+  </head>
+  <body>
+    <section id="lobby" hidden>
+      <h1>Inkbubble</h1>
+      <button id="new-room" type="button">New room</button>
+      <h2>Open rooms</h2>
+      <ul id="rooms"></ul>
+      <p id="no-rooms">No open rooms yet.</p>
+    </section>
+
+    <form id="join" hidden>
+      <h1>Room <span id="join-room"></span></h1>
+      <label>Display name <input id="name" maxlength="24" required autocomplete="nickname" /></label>
+      <button>Join</button>
+      <p><a href="/">Back to the Lobby</a></p>
+    </form>
+
+    <section id="room" hidden>
+      <div id="toolbar" role="toolbar" aria-label="Drawing tools">
+        <fieldset>
+          <legend>Tool</legend>
+          <label><input type="radio" name="tool" value="pen" checked /> Pen</label>
+          <label><input type="radio" name="tool" value="line" /> Line</label>
+          <label><input type="radio" name="tool" value="rectangle" /> Rectangle</label>
+          <label><input type="radio" name="tool" value="circle" /> Circle</label>
+          <label><input type="radio" name="tool" value="ellipse" /> Ellipse</label>
+        </fieldset>
+        <fieldset>
+          <legend>Ink</legend>
+          <button type="button" data-for="ink" data-swatch="#000000" style="background: #000000" aria-label="Black"></button>
+          <button type="button" data-for="ink" data-swatch="#ffffff" style="background: #ffffff" aria-label="White"></button>
+          <button type="button" data-for="ink" data-swatch="#e60033" style="background: #e60033" aria-label="Red"></button>
+          <input id="ink" type="color" value="#000000" aria-label="Any ink colour" />
+        </fieldset>
+        <fieldset>
+          <legend>Fill</legend>
+          <select id="fill-style" aria-label="Fill style">
+            <option value="-">None</option>
+            <option value="solid">Solid</option>
+            <option value="dots">Dots</option>
+            <option value="hatch">Hatching</option>
+          </select>
+          <button type="button" data-for="fill" data-swatch="#000000" style="background: #000000" aria-label="Black"></button>
+          <button type="button" data-for="fill" data-swatch="#ffffff" style="background: #ffffff" aria-label="White"></button>
+          <button type="button" data-for="fill" data-swatch="#e60033" style="background: #e60033" aria-label="Red"></button>
+          <input id="fill" type="color" value="#000000" aria-label="Any fill colour" />
+        </fieldset>
+        <button id="undo" type="button" title="Ctrl+Z">Undo</button>
+        <button id="clear" type="button">Clear</button>
+      </div>
+      <div id="board">
+        <canvas id="shapes"></canvas>
+        <canvas id="preview" aria-label="Board: drag to draw"></canvas>
+      </div>
+      <aside>
+        <h2>Here</h2>
+        <ul id="members"></ul>
+        <p><a href="/">Leave</a></p>
+      </aside>
+      <p id="status" role="status"></p>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
