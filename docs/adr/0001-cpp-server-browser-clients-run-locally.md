@@ -9,5 +9,5 @@ Inkbubble grew out of two C++ socket course projects: a whiteboard where the ser
 ## Consequences
 
 - No live demo link. The portfolio shows the project through the README, screenshots and the source.
-- No Chat history for late joiners: Messages never pass through the server.
-- A direct connection between two browsers can fail on some networks. A demo on one machine or one home network is the target.
+- No Chat history for late joiners: the server never stores a Message.
+- A direct connection between two browsers can fail on some networks. A demo on one machine or one home network is the target. When it fails, the server relays that pair's Messages ([ADR 0002](0002-server-relay-when-no-direct-link.md)).

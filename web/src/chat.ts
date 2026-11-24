@@ -1,5 +1,6 @@
 // The Chat's Direct links: one WebRTC data channel per pair of Members, set up through the server's
-// SIGNAL relay. Messages themselves never pass through the server (docs/adr/0001).
+// SIGNAL relay. Messages go over the Direct link; only a pair without one falls back to the server's
+// CHAT relay (docs/adr/0002).
 export type LinkState = 'connecting' | 'open' | 'none';
 
 export const MAX_MESSAGE = 500;
@@ -18,12 +19,11 @@ export function missedNote(missed: string[], others: number) {
 }
 
 // The standing note above the Chat while some Members have no Direct link; '' when everyone is linked.
-export function linkNote(unreachable: string[], others: number) {
-  if (!unreachable.length) return '';
-  const why = 'couldn’t connect directly (often a different network). The Board still works for everyone.';
-  return unreachable.length === others && others > 1
-    ? `Nobody can chat with you right now: your browser ${why}`
-    : `${nameList(unreachable)} can’t chat with you: your browsers ${why}`;
+export function linkNote(unlinked: string[], others: number) {
+  if (!unlinked.length) return '';
+  return unlinked.length === others && others > 1
+    ? 'All your Messages go through the server: your browser couldn’t connect directly to anyone.'
+    : `Messages with ${nameList(unlinked)} go through the server: your browsers couldn’t connect directly.`;
 }
 
 interface Link {
@@ -45,13 +45,21 @@ export class Mesh {
   links = new Map<number, Link>();
   me = 0;
   sendSignal: (to: number, payload: string) => void;
+  relay: (to: number, text: string) => boolean; // false when the server connection is down
   onMessage: (from: number, text: string) => void;
   onChange: () => void;
 
-  constructor(sendSignal: Mesh['sendSignal'], onMessage: Mesh['onMessage'], onChange: Mesh['onChange']) {
+  constructor(sendSignal: Mesh['sendSignal'], relay: Mesh['relay'], onMessage: Mesh['onMessage'], onChange: Mesh['onChange']) {
     this.sendSignal = sendSignal;
+    this.relay = relay;
     this.onMessage = onMessage;
     this.onChange = onChange;
+  }
+
+  // A Message from another Member, over their Direct link or the server's relay.
+  receive(from: number, data: unknown) {
+    const text = typeof data === 'string' ? cleanMessage(data) : '';
+    if (text) this.onMessage(from, text);
   }
 
   state(member: number): LinkState {
@@ -88,12 +96,14 @@ export class Mesh {
     }
   }
 
-  // Sends to every open Direct link; returns the Members it reached.
+  // Sends over each open Direct link and through the server to everyone else; returns the Members it reached.
   send(text: string): number[] {
     const reached: number[] = [];
     for (const [member, link] of this.links) {
       if (link.channel?.readyState === 'open') {
         link.channel.send(text);
+        reached.push(member);
+      } else if (this.relay(member, text)) {
         reached.push(member);
       }
     }
@@ -108,7 +118,7 @@ export class Mesh {
     try {
       pc = link.pc = new RTCPeerConnection(); // no STUN/TURN servers: host candidates only, one machine or one network
     } catch {
-      link.state = 'none'; // WebRTC is off in this browser: no Chat, but the Board still works
+      link.state = 'none'; // WebRTC is off in this browser: Messages go through the server's relay
       return;
     }
     link.timer = setTimeout(() => link.state === 'connecting' && this.set(link, 'none'), GIVE_UP_MS);
@@ -116,10 +126,7 @@ export class Mesh {
       link.channel = channel;
       channel.onopen = () => this.set(link, 'open');
       channel.onclose = () => this.set(link, 'none');
-      channel.onmessage = (e) => {
-        const text = typeof e.data === 'string' ? cleanMessage(e.data) : '';
-        if (text) this.onMessage(id, text);
-      };
+      channel.onmessage = (e) => this.receive(id, e.data);
     };
     pc.onconnectionstatechange = () => pc.connectionState === 'failed' && this.set(link, 'none');
     if (this.me > id) {

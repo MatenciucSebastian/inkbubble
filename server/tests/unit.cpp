@@ -205,9 +205,12 @@ static void test_room() {
     room.handle(1, "SIGNAL 3 {\"type\":\"offer\",\"sdp\":\"v=0 a b\"}", out);
     CHECK(out.size() == 1 && out[0].member == 3 && out[0].text == "SIGNAL 1 {\"type\":\"offer\",\"sdp\":\"v=0 a b\"}");
     out.clear();
-    for (auto line : {"SIGNAL 1 x", "SIGNAL 42 x", "SIGNAL 3", "SIGNAL 3 ", "SIGNAL x x", "SIGNAL  3 x"})
-        room.handle(1, line, out);  // to yourself, to a stranger, no payload, bad id, extra space
+    for (auto line : {"SIGNAL 1 x", "SIGNAL 42 x", "SIGNAL 3", "SIGNAL 3 ", "SIGNAL x x", "SIGNAL  3 x", "CHAT 1 x",
+                      "CHAT 42 x", "CHAT 3", "CHAT 3 ", "CHAT  3 x", "CHATTY 3 x"})
+        room.handle(1, line, out);  // to yourself, to a stranger, no payload, bad id, extra space, unknown command
     CHECK(out.empty());
+    room.handle(1, "CHAT 3 hi  there", out);  // a relayed Message keeps its text exactly, spaces included
+    CHECK(out.size() == 1 && out[0].member == 3 && out[0].text == "CHAT 1 hi  there");
 
     Room small(0);
     for (int m = 1; m <= 8; m++) {

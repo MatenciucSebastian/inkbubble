@@ -118,7 +118,9 @@ function enterRoom(id: string, name: string) {
     if (ms) statusTimer = setTimeout(() => status(''), ms);
   };
   const send = (msg: string) => {
-    if (ws.readyState === WebSocket.OPEN) ws.send(msg);
+    if (ws.readyState !== WebSocket.OPEN) return false;
+    ws.send(msg);
+    return true;
   };
   const announce = (text: string) => ($('announce').textContent = text);
 
@@ -166,7 +168,7 @@ function enterRoom(id: string, name: string) {
   }
 
   // ---------- Members and Chat ----------
-  const LINK_TAGS = { connecting: 'connecting…', none: 'no direct link' };
+  const LINK_TAGS = { connecting: 'connecting…', none: 'via server' };
   let known = new Map<number, string>(); // Members at the last update, to say who joined or left
   let chatted = false; // a real Message has appeared (not just join and leave lines)
   const others = () => [...board.members.keys()].filter((m) => m !== board.me);
@@ -190,7 +192,7 @@ function enterRoom(id: string, name: string) {
           const tag = el('span', `tag ${state}`);
           if (state === 'none') {
             tag.innerHTML = '<svg aria-hidden="true"><use href="#i-nolink"/></svg>'; // static markup only
-            tag.title = 'Your browsers couldn’t connect directly, so chat Messages can’t pass between you. The Board still works.';
+            tag.title = 'Your browsers couldn’t connect directly, so chat Messages between you go through the server.';
           }
           tag.append(LINK_TAGS[state]);
           li.append(tag);
@@ -198,8 +200,8 @@ function enterRoom(id: string, name: string) {
         return li;
       }),
     );
-    const unreachable = others().filter((m) => mesh.state(m) === 'none').map((m) => board.members.get(m)!);
-    const note = linkNote(unreachable, others().length);
+    const unlinked = others().filter((m) => mesh.state(m) === 'none').map((m) => board.members.get(m)!);
+    const note = linkNote(unlinked, others().length);
     $('link-note').hidden = !note;
     $('link-note').querySelector('span')!.textContent = note;
     renderChatHelp();
@@ -238,6 +240,7 @@ function enterRoom(id: string, name: string) {
 
   const mesh = new Mesh(
     (to, payload) => send(`SIGNAL ${to} ${payload}`),
+    (to, text) => send(`CHAT ${to} ${text}`),
     (from, text) => addMessage(board.members.get(from) ?? 'Someone who left', text),
     renderMembers,
   );
@@ -383,9 +386,10 @@ function enterRoom(id: string, name: string) {
       let membersChanged = false;
       let welcomed = false;
       for (const line of String(e.data).split('\n')) {
-        if (line.startsWith('SIGNAL ')) {
-          const [, from, ...payload] = line.split(' ');
-          mesh.signal(Number(from), payload.join(' '));
+        if (line.startsWith('SIGNAL ') || line.startsWith('CHAT ')) {
+          const [command, from, ...payload] = line.split(' ');
+          if (command === 'SIGNAL') mesh.signal(Number(from), payload.join(' '));
+          else mesh.receive(Number(from), payload.join(' '));
           continue;
         }
         if (line.startsWith('WELCOME ')) welcomed = true;

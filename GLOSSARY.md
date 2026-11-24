@@ -41,9 +41,9 @@ The Room's running text conversation, shown beside the Board.
 _Avoid_: messenger, channel
 
 **Message**:
-One piece of text a Member sends to the Chat. It reaches only the Members the sender has a Direct link to, and only those who were in the Room when it was sent.
+One piece of text a Member sends to the Chat. It reaches the Members who were in the Room when it was sent: over a Direct link where there is one, otherwise through the server.
 _Avoid_: post, chat (for a single message)
 
 **Direct link**:
-A connection straight between two Members' browsers that carries their Messages. Without one, those two Members can't chat with each other.
+A connection straight between two Members' browsers that carries their Messages. Without one, the server relays their Messages instead.
 _Avoid_: peer connection, P2P link

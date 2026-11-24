@@ -8,6 +8,7 @@
 //                      CLEAR
 //                      RESTORE                           bring back what the last CLEAR removed (within 10 s)
 //                      SIGNAL <member_id> <payload>      WebRTC setup for a Direct link, relayed to that Member
+//                      CHAT <member_id> <text>           a Message for a Member with no Direct link, relayed
 //   server -> client   WELCOME <member_id>
 //                      MEMBER <member_id> <display name>  someone present (or arriving)
 //                      LEFT <member_id>
@@ -16,11 +17,13 @@
 //                      CLEAR <id> [<member_id>]          who cleared; absent when a reconnect is reset
 //                      RESTORED <member_id>              followed by the brought-back Shapes, with new ids
 //                      SIGNAL <from_member_id> <payload>
+//                      CHAT <from_member_id> <text>
 //                      FULL room | FULL server | FULL board
 // type: line | rectangle | circle | ellipse | pen. Colors are #rrggbb. fill is "-" (none) or
 // solid|dots|hatch:#rrggbb; lines and pens have none. circle = center + a point on the edge,
 // pen = 2..2000 points, the others = two corners or ends.
-// SIGNAL payloads are opaque to the server: Chat Messages themselves never pass through it.
+// SIGNAL and CHAT payloads are opaque to the server. Messages go over Direct links; CHAT carries them only
+// between Members whose browsers couldn't make one (the browser cleans the text on arrival).
 // Every Board event gets the next id. JOIN's last_id ("everything after this") lets a reconnecting
 // client get only what it missed; an id from before the last CLEAR, or one never issued, resets it.
 #pragma once
@@ -48,7 +51,7 @@ public:
     // Adds a Member; they get everyone present plus the Board events after `last_id`.
     void join(int member, const std::string& name, unsigned long long last_id, std::vector<Outgoing>& out);
     void leave(int member, std::vector<Outgoing>& out);
-    // One line from a Member (DRAW, UNDO, CLEAR, RESTORE or SIGNAL). Anything invalid is ignored.
+    // One line from a Member (DRAW, UNDO, CLEAR, RESTORE, SIGNAL or CHAT). Anything invalid is ignored.
     void handle(int member, const std::string& line, std::vector<Outgoing>& out, time_t now = time(nullptr));
 
     time_t empty_since = 0;
