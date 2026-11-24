@@ -83,7 +83,7 @@ Start the server with `docker compose up`, then run `npm --prefix web run dev` f
 
 ## Background
 
-Inkbubble grew out of two Computer Networks course projects: a whiteboard whose C++ UDP server kept every client's canvas in sync, and a peer-to-peer mesh chat with a C++ TCP registration server. Browsers can't open raw sockets, so the whiteboard moved to WebSockets (its packet-recovery ids now resume dropped connections) and the mesh chat moved to WebRTC (the registration server became the signalling relay). Design decisions are in [`docs/adr`](docs/adr) and the project's vocabulary is in [`GLOSSARY.md`](GLOSSARY.md).
+Inkbubble grew out of two Computer Networks course projects: a whiteboard whose C++ UDP server kept every client's canvas in sync, and a peer-to-peer mesh chat with a C++ TCP registration server. Browsers can't open raw sockets, so the whiteboard moved to WebSockets (its packet-recovery ids now resume dropped connections) and the mesh chat moved to WebRTC (the registration server became the signalling relay). Design decisions are in [`docs/adr`](docs/adr) and the project's vocabulary is in [`docs/glossary.md`](docs/glossary.md).
 
 ## License
 
