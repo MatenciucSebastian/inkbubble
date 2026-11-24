@@ -33,9 +33,9 @@ Native Windows is not supported, because the server uses POSIX sockets; use Dock
 - The Chat puts speech bubbles beside the Board, sent directly between browsers, with join and leave lines. If two browsers can't connect, their Messages go through the server instead: the member list says "via server" and a note above the Chat explains it.
 - A dropped connection resumes by itself and receives only what it missed. Drawing pauses until it's back.
 
-| Lobby | A Room in dark mode |
-| --- | --- |
-| ![The Lobby](docs/screenshots/lobby.png) | ![A Room in dark mode](docs/screenshots/room-dark.png) |
+| Lobby | Lobby in dark mode | A Room in dark mode |
+| --- | --- | --- |
+| ![The Lobby](docs/screenshots/lobby.png) | ![The Lobby in dark mode](docs/screenshots/lobby-dark.png) | ![A Room in dark mode](docs/screenshots/room-dark.png) |
 
 ## How it works
 
