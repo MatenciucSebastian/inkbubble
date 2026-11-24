@@ -4,7 +4,7 @@ A shared drawing board with a chat beside it, styled like a manga page. Everyone
 
 ![A Room: the Board with screentoned shapes, the member list and the Chat](docs/screenshots/room.png)
 
-Under the hood it is built close to the wire: a C++ server with a hand-written WebSocket implementation keeps the Board in sync, and the Chat goes straight between browsers over WebRTC, so Messages never touch the server.
+A C++ server with a hand-written WebSocket implementation keeps the Board in sync. The Chat goes directly between browsers over WebRTC, so Messages never touch the server.
 
 ## Run it
 
@@ -28,10 +28,10 @@ Native Windows is not supported, because the server uses POSIX sockets; use Dock
 
 ## What it does
 
-- **Rooms by link.** New room makes `/r/<id>` and Invite copies its link; the Lobby lists the open Rooms and how many people are in each. A full Room sends you back with the reason instead of letting you in.
-- **The Board.** Pen, line, rectangle, circle and ellipse, in any colour, with solid or screentone fills (dots, hatching). Undo takes back your own last drawing. Clear empties the Board for everyone, says who did it, and anyone can bring it back for 10 seconds.
-- **The Chat.** Speech bubbles beside the Board, sent directly between browsers, with join and leave lines. If two browsers can't connect, the member list says "no direct link", a note above the Chat explains it, and your Message says who didn't get it.
-- **Reconnects.** A dropped connection resumes by itself and receives only what it missed; drawing pauses until it's back.
+- New room makes a Room at `/r/<id>`, and Invite copies its link. The Lobby lists the open Rooms and how many people are in each. If a Room is full, you're sent back and told why.
+- The Board has a pen, line, rectangle, circle and ellipse, in any colour, with solid or screentone fills (dots, hatching). Undo takes back your own last drawing. Clear empties the Board for everyone and shows who did it, and for 10 seconds anyone can bring the Board back.
+- The Chat puts speech bubbles beside the Board, sent directly between browsers, with join and leave lines. If two browsers can't connect, the member list says "no direct link", a note above the Chat explains it, and your Message says who didn't get it.
+- A dropped connection resumes by itself and receives only what it missed. Drawing pauses until it's back.
 
 | Lobby | A Room in dark mode |
 | --- | --- |
@@ -48,10 +48,10 @@ flowchart LR
 
 ### Server: C++17, no libraries ([`server/src`](server/src))
 
-- **One port, one loop.** A single-threaded `poll()` loop serves the web UI over HTTP and runs every Room over WebSockets.
-- **WebSockets by hand (RFC 6455).** The upgrade handshake (with its own SHA-1 and base64), frame parsing with client masking, fragmented messages, ping/pong and close codes. Every frame from a browser is checked: masking, reserved bits, control-frame rules, size caps and UTF-8.
-- **The Board protocol** is plain text lines, documented at the top of [`room.hpp`](server/src/room.hpp). Every Board event gets an id, and a reconnecting browser sends the last id it saw to get only what it missed. The server rebuilds each Shape from the values it parsed, so nothing a browser sends is passed on as-is.
-- **Safe defaults.** Pages from other sites can't open a WebSocket to the server (Origin check), and web files are read into memory at startup, so a request can't reach anything outside them.
+- A single-threaded `poll()` loop serves the web UI over HTTP and runs every Room over WebSockets, all on one port.
+- The WebSocket layer (RFC 6455) is written by hand: the upgrade handshake with its own SHA-1 and base64, frame parsing with client masking, fragmented messages, ping/pong and close codes. Every frame from a browser is checked for masking, reserved bits, control-frame rules, size caps and valid UTF-8.
+- The Board protocol is plain text lines, documented at the top of [`room.hpp`](server/src/room.hpp). Every Board event gets an id, and a reconnecting browser sends the last id it saw to get only what it missed. The server rebuilds each Shape from the values it parsed, so nothing a browser sends is passed on as-is.
+- An Origin check stops pages on other sites from opening a WebSocket to the server. Web files are read into memory at startup, so a request can't reach any file outside them.
 
 | Limit | Value |
 | --- | --- |
@@ -63,7 +63,7 @@ flowchart LR
 
 ### Chat: WebRTC
 
-Each pair of Members shares one data channel. The server only relays the connection setup (`SIGNAL` lines) and never sees a Message; the newer Member makes the offer, so two browsers never offer to each other at once. There are no STUN or TURN servers, so links work on one machine or one local network ([ADR 0001](docs/adr/0001-cpp-server-browser-clients-run-locally.md)).
+Each pair of Members shares one data channel. The server only relays the connection setup (`SIGNAL` lines) and never sees a Message; the newer Member makes the offer, so two browsers never offer to each other at once. There are no STUN or TURN servers, so links only work within one machine or one local network ([ADR 0001](docs/adr/0001-cpp-server-browser-clients-run-locally.md)).
 
 ### Web UI: TypeScript and Vite, no framework ([`web/src`](web/src))
 
